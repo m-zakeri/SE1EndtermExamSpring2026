@@ -1,0 +1,8 @@
+file,statements,missed,coverage_percent
+src/entities/entities.py,90,0,100.0
+src/patterns/decorator.py,24,2,91.67
+src/patterns/facade.py,20,1,95.0
+src/patterns/factory.py,42,9,78.57
+src/patterns/observer.py,49,4,91.84
+src/services/services.py,44,7,84.09
+TOTAL,269,23,91.45
