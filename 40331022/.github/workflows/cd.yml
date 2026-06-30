@@ -1,0 +1,89 @@
+name: CD - Continuous Delivery (Docker Image)
+
+# این workflow روی شاخه main اجرا می‌شود
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:  # امکان اجرای دستی
+
+jobs:
+  build-and-push-docker:
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. دریافت کد از مخزن
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      # 2. نصب Java
+      - name: Set up JDK 17
+        uses: actions/setup-java@v3
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      # 3. کش Maven
+      - name: Cache Maven dependencies
+        uses: actions/cache@v3
+        with:
+          path: ~/.m2
+          key: ${{ runner.os }}-m2-${{ hashFiles('**/pom.xml') }}
+          restore-keys: ${{ runner.os }}-m2
+
+      # 4. ساخت فایل JAR
+      - name: Build with Maven
+        run: |
+          cd services/ride-service
+          mvn clean package -DskipTests
+
+      # 5. بررسی وجود Dockerfile
+      - name: Check Dockerfile exists
+        run: |
+          if [ ! -f services/ride-service/Dockerfile ]; then
+            echo "Dockerfile not found!"
+            exit 1
+          fi
+
+      # 6. ورود به Docker Hub (اختیاری)
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v2
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_TOKEN }}
+
+      # 7. ساخت Docker Image
+      - name: Build Docker image
+        run: |
+          cd services/ride-service
+          docker build -t taxi-ride-service:latest .
+
+      # 8. برچسب‌گذاری تصویر
+      - name: Tag Docker image
+        run: |
+          docker tag taxi-ride-service:latest ${{ secrets.DOCKER_USERNAME }}/taxi-ride-service:${{ github.sha }}
+          docker tag taxi-ride-service:latest ${{ secrets.DOCKER_USERNAME }}/taxi-ride-service:latest
+
+      # 9. ارسال به Docker Hub (اختیاری)
+      - name: Push Docker image to Docker Hub
+        run: |
+          docker push ${{ secrets.DOCKER_USERNAME }}/taxi-ride-service:${{ github.sha }}
+          docker push ${{ secrets.DOCKER_USERNAME }}/taxi-ride-service:latest
+
+      # 10. ذخیره تصویر به عنوان Artifact (بدون نیاز به Docker Hub)
+      - name: Save Docker image as artifact
+        run: |
+          docker save taxi-ride-service:latest -o ride-service-image.tar
+          gzip ride-service-image.tar
+
+      - name: Upload Docker image artifact
+        uses: actions/upload-artifact@v3
+        with:
+          name: ride-service-docker-image
+          path: ride-service-image.tar.gz
+
+      # 11. نمایش اطلاعات تصویر
+      - name: Show Docker image info
+        run: |
+          docker images | grep taxi-ride-service
+          docker inspect taxi-ride-service:latest | grep -E "Created|Architecture|Os"
