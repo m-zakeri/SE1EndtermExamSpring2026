@@ -1,0 +1,37 @@
+name: Java CI
+
+on:
+  push:
+    branches:
+      - test
+
+jobs:
+  build-and-test:
+
+    runs-on: ubuntu-latest
+
+    steps:
+
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: Install Java
+      uses: actions/setup-java@v4
+      with:
+        distribution: temurin
+        java-version: '17'
+
+    - name: Compile Source
+      run: javac Main.java
+
+    - name: Generate CSV Report
+      run: |
+        mkdir coverage
+        echo "Step,Status" > coverage/report.csv
+        echo "Compilation,Success" >> coverage/report.csv
+
+    - name: Upload CSV
+      uses: actions/upload-artifact@v4
+      with:
+        name: CoverageReport
+        path: coverage/report.csv
