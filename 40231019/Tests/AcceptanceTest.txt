@@ -1,0 +1,14 @@
+Acceptance Test
+
+Scenario:
+User starts malware scan.
+
+Steps:
+1. User opens the antivirus application.
+2. User clicks Start Scan.
+3. BehaviorAnalyzer analyzes the file.
+4. No malware is detected.
+5. Scan result is displayed.
+
+Expected Result:
+The scan completes successfully and the result is displayed to the user.
