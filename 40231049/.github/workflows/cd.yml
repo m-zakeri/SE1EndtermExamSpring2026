@@ -1,0 +1,21 @@
+name: CD Pipeline
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  build-docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Build Docker Image
+        run: |
+          docker build -t antivirus-project:latest .
+          echo "Docker Image built successfully."
+
+      - name: Test Docker Image
+        run: |
+          docker run antivirus-project:latest
